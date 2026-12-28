@@ -7,7 +7,6 @@ namespace SineFine\PromImport\Tests;
 use PHPUnit\Framework\TestCase;
 use SineFine\PromImport\Infrastructure\Persistence\ImportProgressRepository;
 use SineFine\PromImport\Tests\Fake\FakeWpdb;
-use stdClass;
 
 class ImportProgressRepositoryTest extends TestCase
 {
@@ -15,11 +14,9 @@ class ImportProgressRepositoryTest extends TestCase
     {
         global $wpdb;
 
-        $originalPrefix = $wpdb->prefix ?? 'wp_';
         $originalWpdb = $GLOBALS['wpdb'] ?? null;
 
-        $wpdb = new stdClass();
-        $wpdb->prefix = 'wp_';
+        $wpdb = new FakeWpdb();
 
         $repo = new ImportProgressRepository();
 

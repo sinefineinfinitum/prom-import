@@ -90,6 +90,46 @@ if (!class_exists('WP_Error')) {
     }
 }
 
+if (!class_exists('wpdb')) {
+    class wpdb
+    {
+        public string $prefix = 'wp_';
+        public int $insert_id = 0;
+
+        public function insert(string $table, array $data): int
+        {
+            return 0;
+        }
+
+        public function update(string $table, array $data, array $where): int
+        {
+            return 0;
+        }
+
+        public function query(string $query): int
+        {
+            return 0;
+        }
+
+        public function prepare(string $query, ...$args): string
+        {
+            return $query;
+        }
+
+        public function get_row(string $query, string $output = OBJECT): ?array
+        {
+            return null;
+        }
+
+        public function get_results(string $query, string $output = OBJECT): array
+        {
+            return [];
+        }
+    }
+}
+
+$GLOBALS['wpdb'] = new wpdb();
+
 if (!function_exists('is_wp_error')) {
     function is_wp_error(mixed $thing): bool
     {
@@ -271,101 +311,143 @@ if (!function_exists('current_time')) {
 	}
 }
 
+if (!defined('SINEFINE_PROMIMPORT_PLUGIN_DIR')) {
+	define('SINEFINE_PROMIMPORT_PLUGIN_DIR', 'prom-import');
+}
+
+if (!function_exists('wp_upload_dir')) {
+	function wp_upload_dir(): array
+	{
+		return ['basedir' => sys_get_temp_dir(), 'baseurl' => 'http://example.com'];
+	}
+}
+
+if (!class_exists('WP_Filesystem_Base')) {
+	class WP_Filesystem_Base
+	{
+	}
+}
+
+if (!function_exists('WP_Filesystem')) {
+	function WP_Filesystem(...$args): bool
+	{
+		global $wp_filesystem;
+		$wp_filesystem = new WP_Filesystem_Base();
+
+		return true;
+	}
+}
+
 if (!class_exists('WP_REST_Controller')) {
-    class WP_REST_Controller {}
+	class WP_REST_Controller
+	{
+	}
 }
 
 if (!class_exists('WP_REST_Request')) {
-    class WP_REST_Request {
-        private $method;
-        private $route;
-        private $params = [];
+	class WP_REST_Request
+	{
+		private $method;
+		private $route;
+		private $params = [];
 
-        public function __construct($method = '', $route = '', $args = []) {
-            $this->method = $method;
-            $this->route = $route;
-        }
+		public function __construct($method = '', $route = '', $args = [])
+		{
+			$this->method = $method;
+			$this->route = $route;
+		}
 
-        public function set_param($key, $value) {
-            $this->params[$key] = $value;
-        }
+		public function set_param($key, $value)
+		{
+			$this->params[$key] = $value;
+		}
 
-        public function get_param($key) {
-            return $this->params[$key] ?? null;
-        }
-    }
+		public function get_param($key)
+		{
+			return $this->params[$key] ?? null;
+		}
+	}
 }
 
 if (!class_exists('WP_REST_Response')) {
-    class WP_REST_Response {
-        private $data;
-        private $status;
+	class WP_REST_Response
+	{
+		private $data;
+		private $status;
 
-        public function __construct($data = null, $status = 200) {
-            $this->data = $data;
-            $this->status = $status;
-        }
+		public function __construct($data = null, $status = 200)
+		{
+			$this->data = $data;
+			$this->status = $status;
+		}
 
-        public function get_data() {
-            return $this->data;
-        }
+		public function get_data()
+		{
+			return $this->data;
+		}
 
-        public function get_status() {
-            return $this->status;
-        }
-    }
+		public function get_status()
+		{
+			return $this->status;
+		}
+	}
 }
 
 if (!function_exists('register_rest_route')) {
-    function register_rest_route($namespace, $route, $args = [], $override = false) {}
+	function register_rest_route($namespace, $route, $args = [], $override = false)
+	{
+	}
 }
 
 if (!function_exists('current_user_can')) {
-    function current_user_can($capability, ...$args) {
-        return true;
-    }
+	function current_user_can($capability, ...$args)
+	{
+		return true;
+	}
 }
 
 if (!class_exists('WP_Query')) {
-    class WP_Query
-    {
-        public array $posts = [];
-        public array $query_vars = [];
+	class WP_Query
+	{
+		public array $posts = [];
+		public array $query_vars = [];
 
-        public function __construct(array $args = [])
-        {
-            $this->query_vars = $args;
-            $GLOBALS['_test_wp_query_args'] = $args;
-            global $_test_wp_query_result;
-            if (isset($_test_wp_query_result)) {
-                $this->posts = $_test_wp_query_result;
-                $_test_wp_query_result = null;
-            }
-        }
+		public function __construct(array $args = [])
+		{
+			$this->query_vars = $args;
+			$GLOBALS['_test_wp_query_args'] = $args;
+			global $_test_wp_query_result;
+			if (isset($_test_wp_query_result)) {
+				$this->posts = $_test_wp_query_result;
+				$_test_wp_query_result = null;
+			}
+		}
 
-        public function have_posts(): bool
-        {
-            return !empty($this->posts);
-        }
-    }
+		public function have_posts(): bool
+		{
+			return !empty($this->posts);
+		}
+	}
 }
 
 if (!function_exists('wp_reset_postdata')) {
-    function wp_reset_postdata(): void
-    {
-    }
+	function wp_reset_postdata(): void
+	{
+	}
 }
 
 if (!function_exists('wp_next_scheduled')) {
-    function wp_next_scheduled($hook, $args = []) {
-        return false;
-    }
+	function wp_next_scheduled($hook, $args = [])
+	{
+		return false;
+	}
 }
 
 if (!function_exists('wp_schedule_event')) {
-    function wp_schedule_event($timestamp, $recurrence, $hook, $args = [], $wp_error = false) {
-        return true;
-    }
+	function wp_schedule_event($timestamp, $recurrence, $hook, $args = [], $wp_error = false)
+	{
+		return true;
+	}
 }
 
 if (!function_exists('time')) {

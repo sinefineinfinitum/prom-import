@@ -4,21 +4,24 @@ declare(strict_types=1);
 
 namespace SineFine\PromImport\Infrastructure\Persistence;
 
-class ImportProgressRepository
+use SineFine\PromImport\Domain\Common\ImportProgressRepositoryInterface;
+use wpdb;
+
+class ImportProgressRepository implements ImportProgressRepositoryInterface
 {
+    private wpdb $wpdb;
     private string $table;
 
     public function __construct()
     {
         global $wpdb;
+        $this->wpdb = $wpdb;
         $this->table = $wpdb->prefix . 'spss12_import_progress';
     }
 
     public function create(int $importId, int $total): int
     {
-        global $wpdb;
-
-        $wpdb->insert(
+        $this->wpdb->insert(
             $this->table,
             [
                 'import_id' => $importId,
@@ -31,7 +34,7 @@ class ImportProgressRepository
             ]
         );
 
-        return $wpdb->insert_id;
+        return $this->wpdb->insert_id;
     }
 
     /**
@@ -39,10 +42,8 @@ class ImportProgressRepository
      */
     public function findById(int $id): ?array
     {
-        global $wpdb;
-
-        $row = $wpdb->get_row(
-            $wpdb->prepare("SELECT * FROM %i WHERE id = %d", $this->table, $id),
+        $row = $this->wpdb->get_row(
+            $this->wpdb->prepare("SELECT * FROM %i WHERE id = %d", $this->table, $id),
             ARRAY_A
         );
 
@@ -54,10 +55,8 @@ class ImportProgressRepository
      */
     public function findByImportId(int $importId): ?array
     {
-        global $wpdb;
-
-        $row = $wpdb->get_row(
-            $wpdb->prepare("SELECT * FROM %i WHERE import_id = %d ORDER BY id DESC", $this->table, $importId),
+        $row = $this->wpdb->get_row(
+            $this->wpdb->prepare("SELECT * FROM %i WHERE import_id = %d ORDER BY id DESC", $this->table, $importId),
             ARRAY_A
         );
 
@@ -66,28 +65,27 @@ class ImportProgressRepository
 
     public function atomicAdvance(int $importId, int $batchCount, int $batchSize): void
     {
-        global $wpdb;
-
-        $wpdb->query(
-            $wpdb->prepare(
-                "UPDATE {$this->table}
-                 SET imported = imported + %d,
-                     offset = offset + %d,
-                     updated_at = %s
-                 WHERE import_id = %d",
-                $batchCount,
-                $batchSize,
-                current_time('mysql'),
-                $importId
-            )
+        $query = $this->wpdb->prepare(
+            "UPDATE %i
+             SET imported = imported + %d,
+                 offset = offset + %d,
+                 updated_at = %s
+             WHERE import_id = %d",
+            $this->table,
+            $batchCount,
+            $batchSize,
+            current_time('mysql'),
+            $importId
         );
+
+        if ($query !== null) {
+            $this->wpdb->query($query);
+        }
     }
 
     public function markRunning(int $importId): void
     {
-        global $wpdb;
-
-        $wpdb->update(
+        $this->wpdb->update(
             $this->table,
             [
                 'status' => 'running',
@@ -99,25 +97,24 @@ class ImportProgressRepository
 
     public function markCompleted(int $importId): void
     {
-        global $wpdb;
-
-        $wpdb->query(
-            $wpdb->prepare(
-                "UPDATE {$this->table}
-                 SET status = 'completed',
-                     updated_at = %s
-                 WHERE import_id = %d AND offset >= total",
-                current_time('mysql'),
-                $importId
-            )
+        $query = $this->wpdb->prepare(
+            "UPDATE %i
+             SET status = 'completed',
+                 updated_at = %s
+             WHERE import_id = %d AND offset >= total",
+            $this->table,
+            current_time('mysql'),
+            $importId
         );
+
+        if ($query !== null) {
+            $this->wpdb->query($query);
+        }
     }
 
     public function markFailed(int $importId): void
     {
-        global $wpdb;
-
-        $wpdb->update(
+        $this->wpdb->update(
             $this->table,
             [
                 'status' => 'failed',
@@ -132,10 +129,8 @@ class ImportProgressRepository
      */
     public function findStuck(): array
     {
-        global $wpdb;
-
-        $rows = $wpdb->get_results(
-            $wpdb->prepare(
+        $rows = $this->wpdb->get_results(
+            $this->wpdb->prepare(
                 "SELECT * FROM %i WHERE status = 'running' AND offset < total",
                 $this->table
             ),
