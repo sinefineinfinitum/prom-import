@@ -10,9 +10,12 @@ class ImageProductService implements ImageAttachable
     public function __construct(
         public LoggerInterface $logger,
     ) {
-        include_once ABSPATH . 'wp-admin/includes/media.php';
-        include_once ABSPATH . 'wp-admin/includes/file.php';
-        include_once ABSPATH . 'wp-admin/includes/image.php';
+        foreach (['media.php', 'file.php', 'image.php'] as $file) {
+            $path = ABSPATH . 'wp-admin/includes/' . $file;
+            if (file_exists($path)) {
+                include_once $path;
+            }
+        }
     }
     public function assignFeatureImageToProduct(string $url, int $postId, string $title = ''): void
     {

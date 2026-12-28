@@ -10,6 +10,7 @@ use SineFine\PromImport\Application\Import\XmlService;
 use SineFine\PromImport\Application\Sync\SyncPriceService;
 use SineFine\PromImport\Domain\Category\CategoryRepositoryInterface;
 use SineFine\PromImport\Domain\Common\FileServiceInterface;
+use SineFine\PromImport\Domain\Common\ImportProgressRepositoryInterface;
 use SineFine\PromImport\Domain\Common\OptionRepositoryInterface;
 use SineFine\PromImport\Domain\Common\XmlParserInterface;
 use SineFine\PromImport\Domain\Feed\Feed;
@@ -32,6 +33,11 @@ use SineFine\PromImport\Infrastructure\Persistence\ImageProductService;
 use SineFine\PromImport\Infrastructure\Persistence\ImportRepository;
 use SineFine\PromImport\Infrastructure\Persistence\OptionRepository;
 use SineFine\PromImport\Infrastructure\Persistence\ProductRepository;
+use SineFine\PromImport\Application\Import\ImportBatchService;
+use SineFine\PromImport\Domain\Queue\TaskQueueInterface;
+use SineFine\PromImport\Infrastructure\Cron\ImportChecker;
+use SineFine\PromImport\Infrastructure\Persistence\ImportProgressRepository;
+use SineFine\PromImport\Infrastructure\Queue\ActionSchedulerTaskQueue;
 use SineFine\PromImport\Infrastructure\Queue\QueueManager;
 use SineFine\PromImport\Presentation\AdminController;
 use SineFine\PromImport\Presentation\Middleware\AuthMiddleware;
@@ -55,102 +61,48 @@ class ContainerConfig
     {
         return [
         //Repositories
-            ImportRepositoryInterface::class          => autowire( ImportRepository::class ),
-            ProductRepositoryInterface::class         => autowire( ProductRepository::class )
-        ->constructor(
-            get( ImageAttachable::class ),
-        ),
-            FeedRepositoryInterface::class            => autowire( FeedRepository::class )
-                ->constructor(
-                    get(FileServiceInterface::class),
-                ),
-            OptionRepositoryInterface::class          => autowire( OptionRepository::class ),
+            ImportRepositoryInterface::class          => create( ImportRepository::class ),
+            ProductRepositoryInterface::class         => autowire( ProductRepository::class ),
+            FeedRepositoryInterface::class            => autowire( FeedRepository::class ),
+            OptionRepositoryInterface::class          => create( OptionRepository::class ),
             CategoryRepositoryInterface::class        => create( CategoryRepository::class ),
+            ImportProgressRepositoryInterface::class  => create( ImportProgressRepository::class ),
 
         //Services
             LoggerInterface::class                    => autowire( WpLogger::class ),
-            HandlerInterface::class                   => autowire( FileHandler::class )
-        ->constructor(
-            get( 'logger.file' ),
-            get(FileServiceInterface::class ),
-        ),
-            XmlParserInterface::class => autowire( XmlParser::class ),
-            ImageAttachable::class => autowire( ImageProductService::class)
-        ->constructor(
-            get( LoggerInterface::class ),
-        ),
-            HookRegistrar::class => create( HookRegistrar::class ),
-            MenuPage::class      => create( MenuPage::class )
-        ->constructor(
-            get( AdminController::class ),
-        ),
-            Assets::class        => create( Assets::class )
-                ->constructor(get(FileServiceInterface::class )),
-            WpHttpClient::class  => create( WpHttpClient::class ),
-            XmlService::class    => autowire( XmlService::class )
-        ->constructor(
-            get( WpHttpClient::class ),
-            get( FeedRepositoryInterface::class ),
-            get( XmlParserInterface::class ),
-            get( LoggerInterface::class )
-        ),
-            ProductManagerInterface::class       => autowire( ProductManager::class )
-        ->constructor(
-            get( ProductRepositoryInterface::class ),
-            get( ImageAttachable::class ),
-            get( LoggerInterface::class )
-        ),
-            QueueManager::class => autowire( QueueManager::class )
-        ->constructor(
-            get( ProductManagerInterface::class ),
-            get(ImportRepositoryInterface::class ),
-            get(XmlService::class),
-            get(LoggerInterface::class),
-        ),
-            ImportService::class => autowire( ImportService::class )
+            HandlerInterface::class                   => create( FileHandler::class )
                 ->constructor(
-                    get( ImportRepositoryInterface::class ),
+                    get( 'logger.file' ),
                 ),
-            SyncPriceService::class => autowire( SyncPriceService::class )
-                ->constructor(
-                    get(ImportRepositoryInterface::class),
-                    get(XmlService::class),
-                    get( ProductRepositoryInterface::class ),
-                    get(LoggerInterface::class),
-                ),
-            FileServiceInterface::class => autowire( FileService::class ),
+            XmlParserInterface::class                 => create( XmlParser::class ),
+            ImageAttachable::class                    => autowire( ImageProductService::class ),
+            HookRegistrar::class                      => create( HookRegistrar::class ),
+            MenuPage::class                           => autowire( MenuPage::class ),
+            Assets::class                             => autowire( Assets::class ),
+            WpHttpClient::class                       => create( WpHttpClient::class ),
+            XmlService::class                         => autowire( XmlService::class ),
+            ProductManagerInterface::class            => autowire( ProductManager::class ),
+            TaskQueueInterface::class                 => create( ActionSchedulerTaskQueue::class ),
+            ImportBatchService::class                 => autowire( ImportBatchService::class ),
+            QueueManager::class                       => autowire( QueueManager::class ),
+            ImportService::class                      => autowire( ImportService::class ),
+            ImportChecker::class                      => autowire( ImportChecker::class ),
+            SyncPriceService::class                   => autowire( SyncPriceService::class ),
+            FileServiceInterface::class               => create( FileService::class ),
 
         // Middlewares
-            AuthMiddleware::class => create( AuthMiddleware::class ),
-            NonceMiddleware::class => create( NonceMiddleware::class )
-        ->constructor( get('nonce.action' ) ),
+            AuthMiddleware::class                     => create( AuthMiddleware::class ),
+            NonceMiddleware::class                    => create( NonceMiddleware::class )
+                ->constructor( get( 'nonce.action' ) ),
 
         // Controllers
-            AdminController::class        => autowire( AdminController::class )
-                ->constructor(
-                    get( XmlParserInterface::class ),
-                    get( XmlService::class ),
-                    get( ProductRepositoryInterface::class ),
-                    get( CategoryRepositoryInterface::class ),
-                    get( ImportRepositoryInterface::class )
-                )
+            AdminController::class                    => autowire( AdminController::class )
                 ->method(
                     'setMiddlewares',
-                    [get(AuthMiddleware::class),]
+                    [get( AuthMiddleware::class )]
                 ),
-            ImportRestController::class => autowire( ImportRestController::class )
-        ->constructor(
-            get(XmlService::class ),
-            get( ProductManagerInterface::class ),
-            get( ProductRepositoryInterface::class ),
-            get( LoggerInterface::class )
-        ),
-            ImportRestV2Controller::class => autowire( ImportRestV2Controller::class )
-                ->constructor(
-                    get( ImportService::class ),
-                    get(SyncPriceService::class ),
-                    get( LoggerInterface::class )
-                ),
+            ImportRestController::class               => autowire( ImportRestController::class ),
+            ImportRestV2Controller::class             => autowire( ImportRestV2Controller::class ),
 
             'logger.filepath'     => DIRECTORY_SEPARATOR . SINEFINE_PROMIMPORT_PLUGIN_DIR . DIRECTORY_SEPARATOR . self::LOG_DIRECTORY,
             'logger.file'     => string('{logger.filepath}/import-plugin.log'),
